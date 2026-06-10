@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Тренажёр: Давление твёрдых тел</title>
+  <style>
+    :root {
+      --bg1: #f4f7ff;
+      --bg2: #eef7f2;
+      --card: #ffffff;
+      --text: #1d2433;
+      --muted: #667085;
+      --primary: #5c6ac4;
+      --primary-dark: #404baa;
+      --good: #e7f8ee;
+      --good-border: #26a65b;
+      --bad: #ffecec;
+      --bad-border: #e74c3c;
+      --warn: #fff6d8;
+      --warn-border: #f2b705;
+      --shadow: 0 18px 45px rgba(20, 31, 56, 0.12);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top left, var(--bg1), transparent 45%),
+                  radial-gradient(circle at bottom right, var(--bg2), transparent 45%),
+                  #f7f8fb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: min(980px, 100%);
+      background: rgba(255,255,255,0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.85);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    header {
+      padding: 28px 30px 20px;
+      background: linear-gradient(135deg, #5c6ac4, #71b280);
+      color: white;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 38px);
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      margin: 0;
+      opacity: 0.95;
+      font-size: 16px;
+      line-height: 1.45;
+    }
+
+    main { padding: 28px 30px 32px; }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .formula-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 18px 0 22px;
+    }
+
+    .formula {
+      background: #f5f7ff;
+      border: 1px solid #dce2ff;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-weight: 700;
+    }
+
+    .muted { color: var(--muted); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin: 20px 0;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1.5px solid #d0d5dd;
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 16px;
+      outline: none;
+      background: white;
+      color: var(--text);
+      transition: 0.18s;
+    }
+
+    textarea { resize: vertical; min-height: 86px; }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(92, 106, 196, 0.15);
+    }
+
+    .button-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s, opacity 0.15s;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #edf0f7; color: #26324a; }
+    .btn-danger { background: #ffe1df; color: #a42218; }
+    .btn-good { background: #dcf7e8; color: #106c3a; }
+
+    .progress-wrap {
+      margin: 4px 0 22px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .progress-bar {
+      height: 12px;
+      border-radius: 999px;
+      background: #e9edf5;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #5c6ac4, #71b280);
+      border-radius: 999px;
+      transition: width 0.25s;
+    }
+
+    .task-card {
+      background: var(--card);
+      border: 1px solid #eaecf0;
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(20, 31, 56, 0.08);
+    }
+
+    .task-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #eef1ff;
+      color: #3d49a4;
+      white-space: nowrap;
+    }
+
+    .task-text {
+      font-size: clamp(18px, 2.4vw, 23px);
+      line-height: 1.45;
+      margin: 0 0 18px;
+    }
+
+    .hint-box {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      padding: 13px 15px;
+      border-radius: 14px;
+      color: #475467;
+      margin: 12px 0 18px;
+      line-height: 1.45;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .choice {
+      text-align: left;
+      background: #f8fafc;
+      border: 1.5px solid #d0d5dd;
+      color: #1d2939;
+      min-height: 48px;
+    }
+
+    .choice.selected {
+      background: #eef1ff;
+      border-color: var(--primary);
+      color: #3440a0;
+    }
+
+    .feedback {
+      display: none;
+      margin-top: 18px;
+      border-radius: 18px;
+      padding: 16px;
+      line-height: 1.5;
+      border: 2px solid transparent;
+    }
+
+    .feedback.good {
+      display: block;
+      background: var(--good);
+      border-color: var(--good-border);
+    }
+
+    .feedback.bad {
+      display: block;
+      background: var(--bad);
+      border-color: var(--bad-border);
+    }
+
+    .feedback.warn {
+      display: block;
+      background: var(--warn);
+      border-color: var(--warn-border);
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .stat {
+      background: #f8fafc;
+      border: 1px solid #eaecf0;
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 24px;
+      margin-top: 5px;
+    }
+
+    .result-card {
+      background: white;
+      border: 1px solid #eaecf0;
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(20, 31, 56, 0.08);
+    }
+
+    .big-score {
+      font-size: clamp(42px, 9vw, 72px);
+      font-weight: 800;
+      line-height: 1;
+      margin: 12px 0;
+      color: var(--primary);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 18px;
+      font-size: 14px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #eaecf0;
+      padding: 10px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { background: #f8fafc; }
+
+    .ok { color: #138a47; font-weight: 700; }
+    .no { color: #d63d2e; font-weight: 700; }
+
+    .small { font-size: 13px; color: #667085; }
+
+    @media (max-width: 620px) {
+      body { padding: 10px; align-items: flex-start; }
+      header, main { padding-left: 18px; padding-right: 18px; }
+      .task-card, .result-card { padding: 18px; }
+      .task-top { flex-direction: column; }
+      button { width: 100%; }
+      .button-row { gap: 8px; }
+      table { font-size: 12px; }
+      th:nth-child(2), td:nth-child(2) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Давление твёрдых тел</h1>
+      <p>Интерактивный тренажёр по физике: формулы, перевод единиц и задачи. Ответы вводи внимательно: можно писать через запятую или точку.</p>
+    </header>
+
+    <main>
+      <section id="startScreen" class="screen active">
+        <h2>Перед началом</h2>
+        <p class="muted">В тренажёре 21 вопрос: задания из домашней работы разбиты на удобные шаги. За каждый верный ответ начисляется 1 балл.</p>
+
+        <div class="formula-box">
+          <div class="formula">p = F / S</div>
+          <div class="formula">F = mg</div>
+          <div class="formula">m = ρV</div>
+          <div class="formula">g ≈ 10 Н/кг</div>
+        </div>
+
+        <div class="hint-box">
+          <b>Помни про СИ:</b> кПа → Па, МПа → Па, см² → м², мм² → м², дм² → м², тонны → кг.
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label for="studentName">ФИО ученика</label>
+            <input id="studentName" type="text" placeholder="Например: Иванов Иван" />
+          </div>
+          <div>
+            <label for="studentClass">Класс</label>
+            <input id="studentClass" type="text" placeholder="Например: 7А" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label for="modeSelect">Режим</label>
+            <select id="modeSelect">
+              <option value="normal">Обычный: показывать правильный ответ после ошибки</option>
+              <option value="strict">Контрольный: правильный ответ не показывать до конца</option>
+            </select>
+          </div>
+          <div>
+            <label for="shuffleSelect">Порядок заданий</label>
+            <select id="shuffleSelect">
+              <option value="yes">Перемешать задания</option>
+              <option value="no">Идти по порядку</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button class="btn-primary" onclick="startTrainer()">Начать тренажёр</button>
+        </div>
+      </section>
+
+      <section id="taskScreen" class="screen">
+        <div class="progress-wrap">
+          <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+          <div id="progressText" class="small">1 / 21</div>
+        </div>
+
+        <div class="mini-stats">
+          <div class="stat">Верно<b id="correctCount">0</b></div>
+          <div class="stat">Ошибок<b id="wrongCount">0</b></div>
+          <div class="stat">Баллы<b id="scoreCount">0</b></div>
+        </div>
+
+        <div class="task-card">
+          <div class="task-top">
+            <div>
+              <span id="taskType" class="badge">Задание</span>
+              <p id="taskText" class="task-text"></p>
+            </div>
+            <span id="taskNumber" class="badge">№1</span>
+          </div>
+
+          <div id="hintBox" class="hint-box"></div>
+
+          <div id="inputArea"></div>
+
+          <div id="feedback" class="feedback"></div>
+
+          <div class="button-row">
+            <button id="checkBtn" class="btn-primary" onclick="checkAnswer()">Проверить</button>
+            <button id="nextBtn" class="btn-good" onclick="nextTask()" disabled>Следующее задание</button>
+            <button class="btn-secondary" onclick="showFormulaHelp()">Подсказка по формулам</button>
+            <button class="btn-danger" onclick="finishEarly()">Завершить</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="resultScreen" class="screen">
+        <div class="result-card">
+          <h2>Итог прохождения</h2>
+          <p id="studentResult" class="muted"></p>
+          <div id="bigScore" class="big-score">0%</div>
+          <p id="resultComment"></p>
+
+          <div class="mini-stats">
+            <div class="stat">Всего заданий<b id="totalResult">0</b></div>
+            <div class="stat">Верно<b id="correctResult">0</b></div>
+            <div class="stat">Ошибок<b id="wrongResult">0</b></div>
+            <div class="stat">Оценка<b id="gradeResult">—</b></div>
+          </div>
+
+          <div class="button-row">
+            <button class="btn-primary" onclick="downloadResult()">Скачать результат .txt</button>
+            <button class="btn-secondary" onclick="copyResult()">Скопировать результат</button>
+            <button class="btn-good" onclick="restartTrainer()">Пройти заново</button>
+          </div>
+
+          <div id="detailsTable"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const originalTasks = [
+      { source: '1а', type: 'Перевод единиц', text: '4,5 кПа = ... Па', answer: ['4500'], unit: 'Па', hint: '1 кПа = 1000 Па.' },
+      { source: '1б', type: 'Перевод единиц', text: '0,03 МПа = ... Па', answer: ['30000', '30 000'], unit: 'Па', hint: '1 МПа = 1 000 000 Па.' },
+      { source: '1в', type: 'Перевод единиц', text: '120 гПа = ... Па', answer: ['12000', '12 000'], unit: 'Па', hint: '1 гПа = 100 Па.' },
+      { source: '1г', type: 'Перевод единиц', text: '500 дм² = ... м²', answer: ['5'], unit: 'м²', hint: '1 м² = 100 дм².' },
+      { source: '1д', type: 'Перевод единиц', text: '450 см² = ... м²', answer: ['0.045', '0,045'], unit: 'м²', hint: '1 м² = 10 000 см².' },
+      { source: '1е', type: 'Перевод единиц', text: '20 мм² = ... м²', answer: ['0.00002', '0,00002', '2e-5'], unit: 'м²', hint: '1 м² = 1 000 000 мм².' },
+      { source: '2а', type: 'Формула', text: 'Чем больше сила, действующая на поверхность, тем давление ...', answer: ['возрастает', 'увеличивается', 'больше'], hint: 'Смотрим на формулу p = F / S.' },
+      { source: '2б', type: 'Формула', text: 'Чем больше площадь опоры, тем давление ...', answer: ['уменьшается', 'меньше', 'снижается'], hint: 'Площадь стоит в знаменателе: p = F / S.' },
+      { source: '3', type: 'Задача', text: 'Какое давление на пол оказывает ящик, если его вес равен 600 Н, а площадь основания составляет 1,5 м²?', answer: ['400'], unit: 'Па', hint: 'p = F / S.' },
+      { source: '4', type: 'Задача', text: 'Сила давления пресса на деталь равна 45 кН. Вычислите давление пресса, если площадь соприкосновения равна 0,05 м². Ответ выразите в кПа.', answer: ['900'], unit: 'кПа', hint: 'Сначала 45 кН = 45 000 Н, затем p = F / S.' },
+      { source: '5', type: 'Задача', text: 'Давление трактора на почву составляет 40 кПа. С какой силой трактор давит на землю, если площадь соприкосновения его гусениц равна 1,2 м²? Ответ дайте в кН.', answer: ['48'], unit: 'кН', hint: 'F = pS. Не забудь: 40 кПа = 40 000 Па.' },
+      { source: '6', type: 'Задача', text: 'Турист оказывает на снег давление 2500 Па. Определите площадь подошв обуви туриста, если его вес вместе с рюкзаком составляет 800 Н.', answer: ['0.32', '0,32'], unit: 'м²', hint: 'S = F / p.' },
+      { source: '7', type: 'Задача', text: 'Мальчик массой 45 кг стоит на полу. Площадь подошвы одного ботинка 0,015 м². Какое давление производит мальчик на пол, стоя на двух ногах?', answer: ['15000', '15 000', '15'], unit: 'Па или кПа', hint: 'F = mg, площадь двух ботинок: 0,015 · 2.' },
+      { source: '8', type: 'Задача', text: 'Садовая тачка массой 20 кг опирается на одно колесо. Площадь соприкосновения колеса с землей равна 4 см². Какое давление оказывает тачка на землю?', answer: ['500000', '500 000', '500'], unit: 'Па или кПа', hint: '4 см² = 0,0004 м². F = mg.' },
+      { source: '9', type: 'Задача', text: 'Деревянный стол массой 16 кг имеет четыре ножки. Площадь опоры каждой ножки равна 10 см². Найдите давление стола на пол.', answer: ['40000', '40 000', '40'], unit: 'Па или кПа', hint: 'Общая площадь: 4 · 10 см² = 40 см² = 0,004 м².' },
+      { source: '10а', type: 'Задача', text: 'Человек массой 80 кг стоит на лыжах. Длина каждой лыжи 2 м, ширина 10 см. Найдите давление лыжника на снег.', answer: ['2000', '2'], unit: 'Па или кПа', hint: 'Ширина 10 см = 0,1 м. Площадь двух лыж: 2 · 2 · 0,1.' },
+      { source: '10б', type: 'Задача', text: 'Во сколько раз увеличится давление, если человек снимет лыжи? Площадь подошв ботинок считать равной 0,04 м².', answer: ['10', 'в 10 раз'], unit: 'раз', hint: 'Сравни давление на лыжах и давление без лыж.' },
+      { source: '11', type: 'Повышенная внимательность', text: 'Человек прикладывает к лопате силу 50 Н. Площадь режущей кромки 0,5 мм². Вычислите давление лезвия на почву. Ответ выразите в МПа.', answer: ['100'], unit: 'МПа', hint: '0,5 мм² = 0,0000005 м². Потом переведи Па в МПа.' },
+      { source: '12', type: 'Задача', text: 'Гусеничный трактор массой 5,4 т имеет две гусеницы. Площадь соприкосновения одной гусеницы с землёй 1,5 м². Каково давление трактора на почву?', answer: ['18000', '18 000', '18'], unit: 'Па или кПа', hint: '5,4 т = 5400 кг. Общая площадь двух гусениц: 3 м².' },
+      { source: '13а', type: 'Задача', text: 'Кирпич массой 3,6 кг имеет размеры 25 см × 12 см × 6 см. На какую грань нужно положить кирпич, чтобы он оказывал наименьшее давление? Укажите грань и давление.', answer: ['25x12 1200', '25×12 1200', '25 на 12 1200', 'самую большую 1200', '25*12 1200'], unit: 'Па', hint: 'Меньше давление — больше площадь опоры.' },
+      { source: '13б', type: 'Задача', text: 'Вычислите наибольшее давление, которое может оказать этот кирпич.', answer: ['5000', '5 000', '5'], unit: 'Па или кПа', hint: 'Больше давление — меньше площадь опоры: 12 см × 6 см.' },
+      { source: '14а', type: 'Плотность', text: 'Бетонная плита размерами 2 м × 1 м × 0,2 м. Плотность бетона 2200 кг/м³. Найдите массу плиты.', answer: ['880'], unit: 'кг', hint: 'Сначала V = 2 · 1 · 0,2, затем m = ρV.' },
+      { source: '14б', type: 'Плотность', text: 'Какое давление оказывает эта бетонная плита на землю, если лежит наибольшей гранью?', answer: ['4400', '4 400', '4.4', '4,4'], unit: 'Па или кПа', hint: 'Наибольшая грань: 2 м × 1 м. F = mg.' },
+      { source: '15', type: 'Повышенная сложность', text: 'Куб из мрамора плотностью 2700 кг/м³ оказывает давление 13,5 кПа. Определите длину ребра куба.', answer: ['0.5', '0,5', '50'], unit: 'м или см', hint: 'Для куба p = ρga. Значит a = p / (ρg).' }
+    ];
+
+    let tasks = [];
+    let currentIndex = 0;
+    let score = 0;
+    let correct = 0;
+    let wrong = 0;
+    let answersLog = [];
+    let selectedChoice = '';
+    let strictMode = false;
+    let startTime = null;
+
+    function normalize(value) {
+      return String(value)
+        .toLowerCase()
+        .replace(/,/g, '.')
+        .replace(/×/g, 'x')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function onlyNumber(value) {
+      return normalize(value)
+        .replace(/па|кпа|мпа|м2|м²|кн|н|кг|м|см|раз|в/g, '')
+        .replace(/\s+/g, '')
+        .trim();
+    }
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function switchScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function startTrainer() {
+      const name = document.getElementById('studentName').value.trim();
+      const cls = document.getElementById('studentClass').value.trim();
+      if (!name || !cls) {
+        alert('Заполни ФИО и класс перед началом.');
+        return;
+      }
+      strictMode = document.getElementById('modeSelect').value === 'strict';
+      tasks = document.getElementById('shuffleSelect').value === 'yes' ? shuffle(originalTasks) : [...originalTasks];
+      currentIndex = 0;
+      score = 0;
+      correct = 0;
+      wrong = 0;
+      answersLog = [];
+      startTime = new Date();
+      switchScreen('taskScreen');
+      renderTask();
+    }
+
+    function renderTask() {
+      const task = tasks[currentIndex];
+      selectedChoice = '';
+      document.getElementById('taskType').textContent = task.type;
+      document.getElementById('taskNumber').textContent = '№ ' + task.source;
+      document.getElementById('taskText').textContent = task.text;
+      document.getElementById('hintBox').textContent = task.hint;
+      document.getElementById('feedback').className = 'feedback';
+      document.getElementById('feedback').innerHTML = '';
+      document.getElementById('nextBtn').disabled = true;
+      document.getElementById('checkBtn').disabled = false;
+
+      const inputArea = document.getElementById('inputArea');
+      inputArea.innerHTML = `
+        <label for="answerInput">Твой ответ ${task.unit ? '(' + task.unit + ')' : ''}</label>
+        <input id="answerInput" type="text" autocomplete="off" placeholder="Введи ответ" onkeydown="if(event.key==='Enter'){checkAnswer()}" />
+      `;
+      setTimeout(() => document.getElementById('answerInput').focus(), 50);
+      updateStats();
+    }
+
+    function isCorrect(userAnswer, task) {
+      const userNorm = normalize(userAnswer);
+      const userNum = onlyNumber(userAnswer);
+      return task.answer.some(a => {
+        const ansNorm = normalize(a);
+        const ansNum = onlyNumber(a);
+        if (userNorm === ansNorm || userNum === ansNum) return true;
+
+        const userFloat = parseFloat(userNum);
+        const ansFloat = parseFloat(ansNum);
+        if (!Number.isNaN(userFloat) && !Number.isNaN(ansFloat)) {
+          const diff = Math.abs(userFloat - ansFloat);
+          return diff <= Math.max(0.000001, Math.abs(ansFloat) * 0.0001);
+        }
+        return false;
+      });
+    }
+
+    function checkAnswer() {
+      const task = tasks[currentIndex];
+      const input = document.getElementById('answerInput');
+      const userAnswer = input.value.trim();
+      const feedback = document.getElementById('feedback');
+
+      if (!userAnswer) {
+        feedback.className = 'feedback warn';
+        feedback.innerHTML = '<b>Ответ не введён.</b> Сначала напиши свой вариант.';
+        return;
+      }
+
+      const ok = isCorrect(userAnswer, task);
+      if (ok) {
+        score++;
+        correct++;
+        feedback.className = 'feedback good';
+        feedback.innerHTML = `<b>Верно!</b> Отлично. Ответ засчитан.`;
+      } else {
+        wrong++;
+        feedback.className = 'feedback bad';
+        const right = task.answer[0];
+        feedback.innerHTML = strictMode
+          ? `<b>Пока неверно.</b> В контрольном режиме правильный ответ будет показан в конце.`
+          : `<b>Неверно.</b> Правильный ответ: <b>${right}${task.unit ? ' ' + task.unit : ''}</b>.`;
+      }
+
+      answersLog.push({
+        source: task.source,
+        type: task.type,
+        text: task.text,
+        userAnswer,
+        correctAnswer: task.answer[0] + (task.unit ? ' ' + task.unit : ''),
+        ok
+      });
+
+      document.getElementById('checkBtn').disabled = true;
+      document.getElementById('nextBtn').disabled = false;
+      updateStats();
+    }
+
+    function nextTask() {
+      currentIndex++;
+      if (currentIndex >= tasks.length) {
+        showResults();
+      } else {
+        renderTask();
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('correctCount').textContent = correct;
+      document.getElementById('wrongCount').textContent = wrong;
+      document.getElementById('scoreCount').textContent = score;
+      document.getElementById('progressText').textContent = `${Math.min(currentIndex + 1, tasks.length)} / ${tasks.length}`;
+      document.getElementById('progressFill').style.width = `${(currentIndex / tasks.length) * 100}%`;
+    }
+
+    function showFormulaHelp() {
+      const feedback = document.getElementById('feedback');
+      feedback.className = 'feedback warn';
+      feedback.innerHTML = `
+        <b>Мини-подсказка:</b><br>
+        p = F / S — давление равно силе, делённой на площадь.<br>
+        F = mg — вес тела через массу.<br>
+        m = ρV — масса через плотность и объём.<br>
+        Чем больше площадь опоры, тем меньше давление.
+      `;
+    }
+
+    function finishEarly() {
+      if (confirm('Завершить тренажёр сейчас? В итог попадут только выполненные задания.')) {
+        showResults();
+      }
+    }
+
+    function getGrade(percent) {
+      if (percent >= 85) return '5';
+      if (percent >= 65) return '4';
+      if (percent >= 45) return '3';
+      return '2';
+    }
+
+    function showResults() {
+      const totalDone = answersLog.length;
+      const percent = totalDone ? Math.round((correct / totalDone) * 100) : 0;
+      const grade = getGrade(percent);
+      const name = document.getElementById('studentName').value.trim();
+      const cls = document.getElementById('studentClass').value.trim();
+      const endTime = new Date();
+      const minutes = startTime ? Math.max(1, Math.round((endTime - startTime) / 60000)) : 0;
+
+      document.getElementById('studentResult').textContent = `${name}, ${cls}. Выполнено заданий: ${totalDone} из ${tasks.length}. Время: ${minutes} мин.`;
+      document.getElementById('bigScore').textContent = percent + '%';
+      document.getElementById('totalResult').textContent = totalDone;
+      document.getElementById('correctResult').textContent = correct;
+      document.getElementById('wrongResult').textContent = wrong;
+      document.getElementById('gradeResult').textContent = grade;
+
+      let comment = '';
+      if (percent >= 85) comment = 'Сильный результат! Видно, что формулы и единицы измерения хорошо отработаны.';
+      else if (percent >= 65) comment = 'Хорошо. Стоит ещё раз повторить перевод единиц и задачи с площадью.';
+      else if (percent >= 45) comment = 'База есть, но нужно потренироваться: особенно СИ и формулу p = F / S.';
+      else comment = 'Пока тяжеловато. Начни с перевода единиц и простых задач на p = F / S.';
+      document.getElementById('resultComment').textContent = comment;
+
+      const rows = answersLog.map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${item.source}</td>
+          <td>${item.userAnswer}</td>
+          <td>${item.correctAnswer}</td>
+          <td class="${item.ok ? 'ok' : 'no'}">${item.ok ? 'верно' : 'ошибка'}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('detailsTable').innerHTML = `
+        <h3>Подробности</h3>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Задание</th><th>Ответ ученика</th><th>Правильный ответ</th><th>Итог</th></tr>
+          </thead>
+          <tbody>${rows || '<tr><td colspan="5">Нет выполненных заданий.</td></tr>'}</tbody>
+        </table>
+      `;
+
+      window.resultText = buildResultText(percent, grade, minutes);
+      switchScreen('resultScreen');
+    }
+
+    function buildResultText(percent, grade, minutes) {
+      const name = document.getElementById('studentName').value.trim();
+      const cls = document.getElementById('studentClass').value.trim();
+      const now = new Date().toLocaleString('ru-RU');
+      let text = `Тренажёр: Давление твёрдых тел\n`;
+      text += `Ученик: ${name}\nКласс: ${cls}\nДата: ${now}\n`;
+      text += `Время выполнения: ${minutes} мин.\n`;
+      text += `Результат: ${correct}/${answersLog.length} (${percent}%)\nОценка: ${grade}\n\n`;
+      text += `Подробности:\n`;
+      answersLog.forEach((item, i) => {
+        text += `${i + 1}. Задание ${item.source}: ${item.ok ? 'верно' : 'ошибка'}\n`;
+        text += `   Ответ ученика: ${item.userAnswer}\n`;
+        text += `   Правильный ответ: ${item.correctAnswer}\n`;
+      });
+      return text;
+    }
+
+    function downloadResult() {
+      const blob = new Blob([window.resultText || ''], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const name = document.getElementById('studentName').value.trim().replace(/\s+/g, '_') || 'uchenik';
+      a.href = url;
+      a.download = `result_davlenie_${name}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function copyResult() {
+      try {
+        await navigator.clipboard.writeText(window.resultText || '');
+        alert('Результат скопирован.');
+      } catch (e) {
+        alert('Не получилось скопировать автоматически. Скачайте результат файлом.');
+      }
+    }
+
+    function restartTrainer() {
+      switchScreen('startScreen');
+    }
+  </script>
+</body>
+</html>
